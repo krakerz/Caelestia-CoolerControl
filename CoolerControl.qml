@@ -71,8 +71,15 @@ Singleton {
                 value,
                 duty
             });
+        // The daemon's device and sensor order changes between its restarts, so sort into a fixed one:
+        // CPU, GPU, AIO/PSU, other hwmon, custom sensors, then by index. A saved deviceOrder still wins.
+        const typeRank = t => ["CPU", "GPU", "Liquidctl", "Hwmon", "CustomSensors"].indexOf(t) >>> 0;
+        const byName = (a, b) => String(a.name).localeCompare(String(b.name), undefined, {
+                numeric: true
+            });
+        const devices = (d.devices ?? []).slice().sort((a, b) => typeRank(a.type) - typeRank(b.type) || (a.type_index ?? 0) - (b.type_index ?? 0) || String(a.uid).localeCompare(String(b.uid)));
         const seen = {};
-        for (const dev of d.devices ?? []) {
+        for (const dev of devices) {
             const i = info[dev.uid] ?? {
                 name: dev.type + " " + dev.type_index,
                 temps: {},
@@ -85,9 +92,9 @@ Singleton {
             const s = h[h.length - 1];
             if (!s)
                 continue;
-            for (const t of s.temps ?? [])
+            for (const t of (s.temps ?? []).slice().sort(byName))
                 add(name, i.temps[t.name] ?? t.name, "temp", t.temp);
-            for (const ch of s.channels ?? []) {
+            for (const ch of (s.channels ?? []).slice().sort(byName)) {
                 const label = i.channels[ch.name] ?? ch.name;
                 if (ch.rpm != null)
                     add(name, label, "fan", ch.rpm, ch.duty);

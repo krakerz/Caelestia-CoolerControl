@@ -271,7 +271,7 @@ Example: calendar centred on the top edge, nudged 200 pixels right:
 | | thresholds | `{}` | Per-reading overrides as `{"Device/Label": {warn: 70, crit: 85}}` |
 | | barMax | `{}` | Per-reading bar ceiling as `{"Device/Label": 100}` |
 | | labels | `{}` | Per-reading display name overrides as `{"Device/Label": "Custom Name"}` |
-| | deviceOrder | `[]` | Device card order (device names); set by the arrows in edit mode. Unlisted devices follow in their natural order |
+| | deviceOrder | `[]` | Device card order (device names); set by the arrows in edit mode. Unlisted devices follow in a fixed default order: CPU, GPU, AIO/PSU, other sensors |
 | | readingOrder | `{}` | Reading order per device: `{"<Device>": ["<Device>/<Label>", ...]}`; set by the arrows in edit mode |
 | | newReadingsVisible | `true` | New readings visible by default; set to `false` for whitelist mode |
 | | hidden | `[]` | Hidden readings in default mode as `["Device/Label", ...]` |

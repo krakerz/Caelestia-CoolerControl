@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Outlook events with time zones like "(UTC+08:00) Kuala Lumpur, Singapore" are no longer dropped
 - Panel buttons no longer overwrite config.json while it has a syntax error
 - Identical CoolerControl devices (e.g. two of the same SSD) get separate cards
+- CoolerControl devices and readings keep a fixed order (CPU, GPU, AIO/PSU, other sensors) instead of shuffling between daemon restarts
 - Calendar follows the date into a new month while showing the current one
 - Horizontal scrolling no longer flips the calendar month
 - Calendar settings changed during a refresh are no longer missed
