@@ -188,7 +188,8 @@ PanelWindow {
         readonly property bool out: root.depth > 0.5
         // Closed, only triggerSpan is hot, so the rest of the edge stays free for Caelestia's own hover areas.
         readonly property real span: out ? root.along : Math.min(root.along, root.triggerSpan)
-        readonly property rect area: root.rect(root.flushStart ? 0 : root.start, root.flushEnd && span >= root.along ? (root.vertical ? root.sh : root.sw) : root.start + span, -root.edgeInset, out ? root.depth : trigger - root.edgeInset)
+        // Open, stay within the panel's own span: reaching into the corner would cover the bar on the side edge.
+        readonly property rect area: out ? root.rect(root.start, root.start + root.along, -root.edgeInset, root.depth) : root.rect(root.flushStart ? 0 : root.start, root.flushEnd && span >= root.along ? (root.vertical ? root.sh : root.sw) : root.start + span, -root.edgeInset, trigger - root.edgeInset)
 
         x: area.x
         y: area.y

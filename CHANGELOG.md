@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Calendar settings changed during a refresh are no longer missed
 - A single Thunderbird calendar name in `calendars` matches only that calendar
 - Example config shows the panels on all monitors instead of only DP-1
+- An open corner panel no longer blocks clicks on the Caelestia bar beside it
 
 ## [0.1.0] — 2026-10-07
 

@@ -22,11 +22,24 @@ Caelestia-CoolerControl provides a suite of desktop widgets for the Hyprland win
 - Live Caelestia colour scheme integration with per-colour config overrides
 - JSON configuration file with hot reload (no restart needed)
 - Per-widget monitor targeting, layer control, and styling
-- Lucide icons (ISC licensed)
+
+## Dependencies
+
+### Runtime
+
+- **Hyprland** — Wayland compositor (monitor reserved areas, workspaces, fullscreen state, and overview window management)
+- **Quickshell** (`qs` >= 0.3) — QML runtime providing `Quickshell`, `Quickshell.Hyprland`, `Quickshell.Wayland`, `Quickshell.Widgets`, and `Quickshell.Io`
+- **Python 3** (`python3`, standard library only) — runs `scripts/events.py` to fetch and parse ICS feeds, public holidays, and Thunderbird calendars
+- **Caelestia shell** *(optional)* — provides live `scheme.json` colours and reserved screen-edge frame dimensions (falls back to built-in default colours or `theme.source: "custom"` and `theme.frame` overrides when absent)
+- **CoolerControl** (`coolercontrold` REST API, optional) — required for the CoolerControl hardware monitor widget (default `http://127.0.0.1:11987`)
+- **notify-send** *(optional)* — sends desktop notifications when a timer finishes (`timer.notify`)
+- **Thunderbird** *(optional)* — local profile calendar databases when `calendar.thunderbird.enabled` is `true`
+
+### Build
+
+None — pure QML and Python, no compilation required.
 
 ## Installation
-
-No build required; needs Quickshell (qs) >= 0.3 and Python 3.
 
 ```bash
 git clone https://github.com/krakerz/Caelestia-CoolerControl ~/Caelestia-CoolerControl
@@ -34,7 +47,11 @@ cd ~/Caelestia-CoolerControl
 ./install.sh
 ```
 
-This creates a symlink at `~/.config/quickshell/caelestia-coolercontrol` and seeds a default config at `~/.config/caelestia-coolercontrol/config.json`.
+`install.sh` creates a symlink at `~/.config/quickshell/caelestia-coolercontrol` and copies `config.example.json` to `~/.config/caelestia-coolercontrol/config.json` (with `0600` permissions) if no config exists yet.
+
+## Building from source
+
+No build step is needed; Quickshell loads the QML files and `scripts/events.py` directly from the cloned repository. Follow [Installation](#installation) from a clean clone.
 
 ## Usage
 
@@ -61,20 +78,24 @@ The `-n` flag disables focus, `-d` runs headless (no Caelestia terminal).
 Each panel can be toggled, opened, or closed via command-line IPC calls. Opened this way, a panel stays open until toggled or closed again:
 
 ```bash
-qs -c caelestia-coolercontrol ipc call calendar toggle    # Toggle calendar visibility
-qs -c caelestia-coolercontrol ipc call calendar open      # Open calendar
-qs -c caelestia-coolercontrol ipc call calendar close     # Close calendar
+qs -c caelestia-coolercontrol ipc call calendar toggle       # Toggle calendar visibility
+qs -c caelestia-coolercontrol ipc call calendar open         # Open calendar
+qs -c caelestia-coolercontrol ipc call calendar close        # Close calendar
 
-qs -c caelestia-coolercontrol ipc call coolercontrol toggle    # Toggle CoolerControl visibility
-qs -c caelestia-coolercontrol ipc call coolercontrol open      # Open CoolerControl
-qs -c caelestia-coolercontrol ipc call coolercontrol close     # Close CoolerControl
+qs -c caelestia-coolercontrol ipc call coolercontrol toggle  # Toggle CoolerControl visibility
+qs -c caelestia-coolercontrol ipc call coolercontrol open    # Open CoolerControl
+qs -c caelestia-coolercontrol ipc call coolercontrol close   # Close CoolerControl
 
-qs -c caelestia-coolercontrol ipc call timer toggle       # Toggle timer visibility
-qs -c caelestia-coolercontrol ipc call timer open         # Open timer
-qs -c caelestia-coolercontrol ipc call timer close        # Close timer
-qs -c caelestia-coolercontrol ipc call timer start 5      # Start timer with 5 minutes (0 = current duration)
-qs -c caelestia-coolercontrol ipc call timer playPause    # Play or pause timer
-qs -c caelestia-coolercontrol ipc call timer reset        # Reset timer
+qs -c caelestia-coolercontrol ipc call overview toggle       # Toggle window overview
+qs -c caelestia-coolercontrol ipc call overview open         # Open window overview
+qs -c caelestia-coolercontrol ipc call overview close        # Close window overview
+
+qs -c caelestia-coolercontrol ipc call timer toggle          # Toggle timer visibility
+qs -c caelestia-coolercontrol ipc call timer open            # Open timer
+qs -c caelestia-coolercontrol ipc call timer close           # Close timer
+qs -c caelestia-coolercontrol ipc call timer start 5         # Start timer with 5 minutes (0 = current duration)
+qs -c caelestia-coolercontrol ipc call timer playPause       # Play or pause timer
+qs -c caelestia-coolercontrol ipc call timer reset           # Reset timer
 ```
 
 Example keybinds for `~/.config/caelestia/hypr-user.lua` (this is an example, not installed automatically):
@@ -106,7 +127,7 @@ On finish: Optional desktop notification (`notify`, notify-send), optional comma
 |-----|---------|---------|
 | timer.enabled | `true` | Enable the timer widget |
 | timer.monitor | `"all"` | Monitor name, `"all"`, `"primary"`, or list of names |
-| timer.position | `"bottom-left"` | Drawer position: `"top"`, `"bottom"`, `"left"`, `"right"` (attached to edge middle) or `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"` (corners) |
+| timer.position | `"bottom-left"` | Drawer position (`"top"`, `"bottom"`, `"left"`, `"right"`, `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`, `"left-top"`, `"left-bottom"`, `"right-top"`, `"right-bottom"`; see [Placement](#placement)) |
 | timer.x | `0` | Horizontal pixel nudge from preset position (positive = right); ignored for left/right edges |
 | timer.y | `0` | Vertical pixel nudge from preset position (positive = down); ignored for top/bottom edges |
 | timer.mode | `"hover"` | Activation mode: `"hover"` (appears on frame edge hover), `"always"` (always visible) |
@@ -154,7 +175,7 @@ On finish: Optional desktop notification (`notify`, notify-send), optional comma
 
 ### Configuration
 
-All settings live in `~/.config/caelestia-coolercontrol/config.json`. Changes are applied instantly without restarting.
+All settings live in `~/.config/caelestia-coolercontrol/config.json` (or `$CAELESTIA_COOLERCONTROL_CONFIG` if set). Changes are applied instantly without restarting.
 
 #### Placement
 
@@ -197,7 +218,7 @@ Example: calendar centred on the top edge, nudged 200 pixels right:
 | | fontSize | `13` | Base font size in pixels |
 | | panelRounding | `25` | Corner radius for drawer panels |
 | | cardRounding | `17` | Corner radius for cards inside panels |
-| | padding | `15` | Internal padding of drawers |
+| | padding | `15` | Internal padding of drawers (`16` in `config.example.json`) |
 | | cardPadding | `14` | Internal padding of cards |
 | | spacing | `12` | Spacing between items in drawers |
 | | animDuration | `400` | Animation duration in milliseconds for drawer open/close |
@@ -205,7 +226,7 @@ Example: calendar centred on the top edge, nudged 200 pixels right:
 | | frame.thickness | `"auto"` | Thickness of Caelestia's screen edge (read from the reserved screen edge when `"auto"`, or a number to override) |
 | **calendar** | enabled | `true` | Enable the calendar widget |
 | | monitor | `"all"` | Monitor name, `"all"`, `"primary"`, or list of names |
-| | position | `"top-left"` | Drawer position: `"top"`, `"bottom"`, `"left"`, `"right"` (attached to edge middle) or `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"` (corners) |
+| | position | `"top-left"` | Drawer position (see [Placement](#placement)) |
 | | x | `0` | Horizontal pixel nudge from preset position (positive = right); ignored for left/right edges |
 | | y | `0` | Vertical pixel nudge from preset position (positive = down); ignored for top/bottom edges |
 | | mode | `"hover"` | Activation mode: `"hover"` (appears on frame edge hover), `"always"` (always visible) |
@@ -245,7 +266,7 @@ Example: calendar centred on the top edge, nudged 200 pixels right:
 | | thunderbird.colors | `{}` | Per-calendar colour overrides as `{name: "#RRGGBB"}` |
 | **coolercontrol** | enabled | `true` | Enable the CoolerControl widget |
 | | monitor | `"all"` | Monitor name, `"all"`, `"primary"`, or list of names |
-| | position | `"top-right"` | Drawer position: `"top"`, `"bottom"`, `"left"`, `"right"` (attached to edge middle) or `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"` (corners) |
+| | position | `"top-right"` | Drawer position (see [Placement](#placement)) |
 | | x | `0` | Horizontal pixel nudge from preset position (positive = right); ignored for left/right edges |
 | | y | `0` | Vertical pixel nudge from preset position (positive = down); ignored for top/bottom edges |
 | | mode | `"hover"` | Activation mode: `"hover"` or `"always"` |
@@ -321,9 +342,11 @@ Yes. Set `calendar.holidays.provider` to:
 
 Yes. Any change to `~/.config/caelestia-coolercontrol/config.json` is applied instantly. Calendar feeds and CoolerControl settings re-sync, and the UI updates live.
 
-### Credits
+## License
 
-Uses [Lucide icons](https://lucide.dev) (ISC licensed, see `icons/LICENSE-lucide.txt`).
+MIT License — see [LICENSE](LICENSE).
+
+Uses [Lucide icons](https://lucide.dev) (ISC licensed, see [icons/LICENSE-lucide.txt](icons/LICENSE-lucide.txt)).
 
 ---
 
